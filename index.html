@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voltage Drop: Board Game Night Scorekeeper</title>
+  <style>
+    :root {
+      --bg: #12131C;
+      --card-bg: #1D1E2C;
+      --accent: #FFE600;
+      --text: #FFFFFF;
+      --text-dim: #A0A5C0;
+      --border: #2E3048;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 900px; }
+
+    header { text-align: center; margin-bottom: 25px; }
+    h1 { font-size: 2.2rem; font-weight: 900; letter-spacing: 1px; color: var(--accent); text-transform: uppercase; }
+
+    .card { background: var(--card-bg); border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--border); }
+    .hidden { display: none !important; }
+
+    .form-group { margin-bottom: 15px; }
+    label { display: block; font-weight: 600; margin-bottom: 8px; color: var(--text-dim); }
+    input[type="text"] { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #12131C; color: #fff; font-size: 1rem; }
+    
+    .player-inputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 15px; }
+    .player-field { display: flex; align-items: center; gap: 8px; }
+    .color-picker { width: 35px; height: 35px; border: none; border-radius: 50%; cursor: pointer; background: none; }
+
+    .btn { padding: 12px 20px; border: none; border-radius: 8px; font-weight: 800; text-transform: uppercase; cursor: pointer; transition: 0.2s; }
+    .btn-primary { background: var(--accent); color: #000; }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-2px); }
+    .btn-danger { background: #FF4757; color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 0.9rem; }
+
+    .game-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    @media (max-width: 768px) { .game-layout { grid-template-columns: 1fr; } }
+
+    .player-row { display: flex; align-items: center; justify-content: space-between; padding: 12px; border-bottom: 1px solid var(--border); }
+    .player-info { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #000; font-weight: bold; }
+    
+    .score-controls { display: flex; align-items: center; gap: 10px; }
+    .btn-score { width: 32px; height: 32px; border-radius: 6px; border: none; background: #2E3048; color: #fff; font-size: 1.2rem; font-weight: bold; cursor: pointer; }
+    .btn-score:hover { background: var(--accent); color: #000; }
+    .score-display { font-size: 1.3rem; font-weight: 900; min-width: 45px; text-align: center; }
+
+    .score-pop { animation: pop 0.3s ease-out; color: var(--accent); }
+    @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.4); } 100% { transform: scale(1); } }
+
+    .leaderboard-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .rank { font-weight: 900; width: 25px; color: var(--accent); }
+
+    .winner-banner { background: linear-gradient(135deg, #FFE600, #FF9900); color: #000; padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 20px; }
+    .winner-banner h2 { font-size: 1.8rem; font-weight: 900; }
+
+    .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Voltage Drop</h1>
+    <p style="color: var(--text-dim)">Board Game Night Scorekeeper</p>
+  </header>
+
+  <div id="winner-banner" class="winner-banner hidden">
+    <h2 id="winner-text">🎉 PEMENANG: - 🎉</h2>
+  </div>
+
+  <div id="setup-card" class="card">
+    <h2 style="margin-bottom: 15px;">Sesi Baru</h2>
+    <div class="form-group">
+      <label>Nama Game / Sesi</label>
+      <input type="text" id="game-name" placeholder="Contoh: Catan - Friday Night">
+    </div>
+
+    <label>Pemain (Maksimal 8)</label>
+    <div class="player-inputs" id="player-inputs">
+      </div>
+
+    <button class="btn btn-sm" style="background: #2E3048; color: #fff; margin-bottom: 15px;" onclick="addPlayerField()">+ Tambah Pemain</button>
+    <br>
+    <button class="btn btn-primary" onclick="startGame()">Mulai Game</button>
+  </div>
+
+  <div id="game-card" class="card hidden">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+      <h2 id="active-game-title">Nama Game</h2>
+      <button class="btn btn-danger btn-sm" onclick="endGame()">Akhiri Sesi</button>
+    </div>
+
+    <div class="game-layout">
+      <div>
+        <h3 style="margin-bottom: 10px; color: var(--text-dim);">Skor Pemain</h3>
+        <div id="players-score-list"></div>
+      </div>
+
+      <div style="background: #12131C; padding: 15px; border-radius: 8px;">
+        <h3 style="margin-bottom: 10px; color: var(--accent);">Leaderboard</h3>
+        <div id="leaderboard-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-bottom: 15px;">Riwayat Sesi Terakhir</h2>
+    <div id="history-list">Belum ada riwayat permainan.</div>
+  </div>
+</div>
+
+<script>
+  let players = [];
+  let defaultColors = ['#FF4757', '#2ED573', '#1E90FF', '#FFA500', '#9B59B6', '#1ABC9C', '#FD79A8', '#E67E22'];
+  let currentGame = null;
+
+  function initSetup() {
+    const container = document.getElementById('player-inputs');
+    container.innerHTML = '';
+    for (let i = 0; i < 2; i++) {
+      addPlayerField();
+    }
+  }
+
+  function addPlayerField() {
+    const container = document.getElementById('player-inputs');
+    const count = container.children.length;
+    if (count >= 8) return;
+
+    const div = document.createElement('div');
+    div.className = 'player-field';
+    div.innerHTML = `
+      <input type="color" class="color-picker" value="${defaultColors[count % defaultColors.length]}">
+      <input type="text" placeholder="Nama Pemain ${count + 1}" class="player-name-input">
+    `;
+    container.appendChild(div);
+  }
+
+  function startGame() {
+    const nameInput = document.getElementById('game-name').value;
+    if (!nameInput) return alert('Masukkan nama game!');
+
+    const nameElements = document.querySelectorAll('.player-name-input');
+    const colorElements = document.querySelectorAll('.color-picker');
+    
+    players = [];
+    nameElements.forEach((el, index) => {
+      if (el.value.trim() !== '') {
+        players.push({
+          id: index,
+          name: el.value.trim(),
+          color: colorElements[index].value,
+          score: 0
+        });
+      }
+    });
+
+    if (players.length < 1) return alert('Masukkan minimal 1 pemain!');
+
+    currentGame = {
+      title: nameInput,
+      date: new Date().toLocaleDateString('id-ID'),
+      players: players
+    };
+
+    document.getElementById('active-game-title').innerText = currentGame.title;
+    document.getElementById('setup-card').classList.add('hidden');
+    document.getElementById('winner-banner').classList.add('hidden');
+    document.getElementById('game-card').classList.remove('hidden');
+
+    renderScores();
+    updateLeaderboard();
+  }
+
+  function updateScore(index, delta) {
+    currentGame.players[index].score += delta;
+    
+    // Animasikan angka skor yang berubah
+    const scoreEl = document.getElementById(`score-${index}`);
+    scoreEl.innerText = currentGame.players[index].score;
+    scoreEl.classList.remove('score-pop');
+    void scoreEl.offsetWidth; // trigger reflow
+    scoreEl.classList.add('score-pop');
+
+    updateLeaderboard();
+  }
+
+  function renderScores() {
+    const list = document.getElementById('players-score-list');
+    list.innerHTML = '';
+    
+    currentGame.players.forEach((p, index) => {
+      list.innerHTML += `
+        <div class="player-row">
+          <div class="player-info">
+            <div class="avatar" style="background:${p.color}">${p.name.charAt(0).toUpperCase()}</div>
+            <span>${p.name}</span>
+          </div>
+          <div class="score-controls">
+            <button class="btn-score" onclick="updateScore(${index}, -1)">-</button>
+            <span class="score-display" id="score-${index}">${p.score}</span>
+            <button class="btn-score" onclick="updateScore(${index}, 1)">+</button>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  function updateLeaderboard() {
+    const sorted = [...currentGame.players].sort((a, b) => b.score - a.score);
+    const list = document.getElementById('leaderboard-list');
+    list.innerHTML = '';
+
+    sorted.forEach((p, i) => {
+      list.innerHTML += `
+        <div class="leaderboard-item">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="rank">#${i + 1}</span>
+            <span>${p.name}</span>
+          </div>
+          <strong style="color: var(--accent);">${p.score} pts</strong>
+        </div>
+      `;
+    });
+  }
+
+  function endGame() {
+    const sorted = [...currentGame.players].sort((a, b) => b.score - a.score);
+    const winner = sorted[0];
+
+    document.getElementById('winner-text').innerText = `🎉 PEMENANG: ${winner.name.toUpperCase()} (${winner.score} PTS) 🎉`;
+    document.getElementById('winner-banner').classList.remove('hidden');
+    document.getElementById('game-card').classList.add('hidden');
+    document.getElementById('setup-card').classList.remove('hidden');
+
+    let history = JSON.parse(localStorage.getItem('voltage_history')) || [];
+    history.unshift(currentGame);
+    if (history.length > 5) history = history.slice(0, 5);
+    localStorage.setItem('voltage_history', JSON.stringify(history));
+
+    loadHistory();
+  }
+
+  function loadHistory() {
+    const history = JSON.parse(localStorage.getItem('voltage_history')) || [];
+    const container = document.getElementById('history-list');
+    
+    if (history.length === 0) {
+      container.innerHTML = '<p style="color:var(--text-dim)">Belum ada riwayat sesi.</p>';
+      return;
+    }
+
+    container.innerHTML = '';
+    history.forEach(item => {
+      const topPlayer = [...item.players].sort((a, b) => b.score - a.score)[0];
+      container.innerHTML += `
+        <div class="history-item">
+          <div>
+            <strong>${item.title}</strong>
+            <div style="font-size:0.8rem; color:var(--text-dim);">${item.date}</div>
+          </div>
+          <div>🏆 ${topPlayer.name} (${topPlayer.score} pts)</div>
+        </div>
+      `;
+    });
+  }
+
+  initSetup();
+  loadHistory();
+</script>
+
+</body>
+</html>
