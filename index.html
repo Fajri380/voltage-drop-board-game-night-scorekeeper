@@ -28,9 +28,10 @@
     label { display: block; font-weight: 600; margin-bottom: 8px; color: var(--text-dim); }
     input[type="text"] { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #12131C; color: #fff; font-size: 1rem; }
     
-    .player-inputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 15px; }
-    .player-field { display: flex; align-items: center; gap: 8px; }
+    .player-field { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     .color-picker { width: 35px; height: 35px; border: none; border-radius: 50%; cursor: pointer; background: none; }
+    .btn-remove { background: #FF4757; color: #fff; border: none; border-radius: 6px; width: 30px; height: 30px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+    .btn-remove:hover { background: #ff6b6b; transform: scale(1.1); }
 
     .btn { padding: 12px 20px; border: none; border-radius: 8px; font-weight: 800; text-transform: uppercase; cursor: pointer; transition: 0.2s; }
     .btn-primary { background: var(--accent); color: #000; }
@@ -138,8 +139,15 @@
     div.innerHTML = `
       <input type="color" class="color-picker" value="${defaultColors[count % defaultColors.length]}">
       <input type="text" placeholder="Nama Pemain ${count + 1}" class="player-name-input">
+      <button class="btn-remove" onclick="removePlayerField(this)" title="Hapus Pemain">✕</button>
     `;
     container.appendChild(div);
+  }
+
+  function removePlayerField(btn) {
+    const container = document.getElementById('player-inputs');
+    if (container.children.length <= 1) return alert('Minimal harus ada 1 pemain!');
+    btn.parentElement.remove();
   }
 
   function startGame() {
